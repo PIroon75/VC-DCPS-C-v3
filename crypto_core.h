@@ -38,5 +38,4 @@ int  reenc(int ciphertext, int re_key);
 void sign_data(Ciphertext *ct, int sk_sign);
 int  verify_signature(const Ciphertext *ct, int pk_sign);
 
-
 #endif

@@ -5,7 +5,8 @@
 #include "crypto_core.h"
 #include "blockchain.h"
 #include "timer.h"      
- 
+ #include "io_crypto.h"
+
 
 // ตัวแปร global ไว้ใช้แชร์ข้ามเฟส (ง่ายสำหรับเดโม)
 SmartMeter sms[NUM_METERS];
@@ -59,6 +60,8 @@ void phase_key_generation() {
     }
 }
 
+
+
 // ===== Phase 4: Data Collection & Aggregation =====
 int phase_data_collection_and_aggregation() {
     printf("\n=== Phase 4: Data Collection & Aggregation ===\n");
@@ -71,10 +74,9 @@ int phase_data_collection_and_aggregation() {
     fog_receive(&fog, ct, &sms[i]);
 }
 
+int high_count = fog_aggregate(&fog);
+return high_count;
 
-
-    int high_count = fog_aggregate(&fog);
-    return high_count;
 }
 
 // ===== Phase 5: Data Reading =====
@@ -304,6 +306,25 @@ int main() {
     timer_start(&tt);
     phase_key_generation();
     T_key_ms = timer_stop_ms(&tt);
+    /* ===== Phase 3.5: I/O Encrypt/Decrypt (batch) ===== */
+printf("\n=== Phase 3.5: I/O Encrypt/Decrypt (batch) ===\n");
+
+// เข้ารหัสไฟล์ทั้งหมดในโฟลเดอร์ logs/ -> encrypted/
+timer_start(&tt);
+encrypt_logs_dir("logs", NULL, &sms[0].pk);   // หรือ &cc.pk ถ้าคีย์ศูนย์กลางอยู่ที่ CC
+double T_enc_batch = timer_stop_ms(&tt);
+
+// ถอดรหัสไฟล์ทั้งหมดในโฟลเดอร์ encrypted/ -> decrypted/
+timer_start(&tt);
+decrypt_ct_dir("encrypted", NULL, &sms[0].sk); // หรือ &cc.sk
+double T_dec_batch = timer_stop_ms(&tt);
+
+printf("[I/O] encrypt batch = %.3f ms, decrypt batch = %.3f ms\n",
+       T_enc_batch, T_dec_batch);
+
+    timer_start(&tt);
+    phase_simulation();              // <- เดี๋ยวเราไปจับ per-slot ข้างในด้วย
+    T_sim_ms = timer_stop_ms(&tt);
 
     timer_start(&tt);
     phase_simulation();              // <- เดี๋ยวเราไปจับ per-slot ข้างในด้วย
